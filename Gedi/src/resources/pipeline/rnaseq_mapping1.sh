@@ -436,3 +436,6 @@ processTemplate("plot_mappingstatistics.R",output.file.getParentFile().getParent
 Rscript report/<?JS name ?>.reads.R
 echo '{"plots":[{"section":"Mapping statistics","id":"mapping<? print(StringUtils.toJavaIdentifier(name)) ?>","title":"<? name ?>","description":"How many reads are removed by adapter trimming and rRNA mapping, how many are mapped to which reference and retained overall.","img":"<? name ?>.reads.png","script":"<? name ?>.reads.R","csv":"<? name ?>.reads.tsv"}]}' > report/<? name ?>.reads.report.json 
 
+
+# report failure to the caller (a cluster job that failed must not let the jobs depending on it start)
+if [ ! -f <?JS wd ?>/<?JS name ?>.cit ]; then exit 1; fi

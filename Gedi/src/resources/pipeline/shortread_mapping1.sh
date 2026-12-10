@@ -223,3 +223,6 @@ echo '{"plots":[{"section":"Mapping statistics","id":"mapping<? print(StringUtil
 Rscript report/<?JS name ?>.barcodecorrection.R
 echo '{"plots":[{"section":"Barcodes","id":"barcodes<? print(StringUtils.toJavaIdentifier(name)) ?>","title":"<? name ?>","description":"How many original reads correspond to the retained mappings, how many distict random barcodes, how many corrected barcodes and how many corrected barcodes mapping to one of the library barcodes.","img":"<? name ?>.barcodecorrection.png","script":"<? name ?>.barcodecorrection.R","csv":"<? name ?>.barcodecorrection.tsv"}]}' > report/<? name ?>.barcodecorrection.report.json 
 <?JS } ?>
+
+# report failure to the caller (a cluster job that failed must not let the jobs depending on it start)
+if [ ! -f <?JS wd ?>/<?JS name ?>.cit ]; then exit 1; fi
