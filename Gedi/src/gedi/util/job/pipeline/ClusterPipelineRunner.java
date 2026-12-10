@@ -24,7 +24,7 @@ public class ClusterPipelineRunner implements PipelineRunner {
 
 	@Override
 	public int postrunner(LineWriter writer, String name, String paramFile, JS js) {
-		writer.write2("' )");
+		writer.write2("' )\n"); // the newline keeps the next shell command of a template off this line
 		return index;
 	}
 
