@@ -612,6 +612,9 @@ public class IndexGenome {
 			
 		}
 
+		// threads for the external index builders (bowtie-build, STAR)
+		String nthreads = Math.max(1, Runtime.getRuntime().availableProcessors()/2)+"";
+		
 		if (bowtie) {
 			try {
 				if (new ProcessBuilder().command("bowtie-build", "--version").start().waitFor()!=0) throw new IOException();
@@ -627,7 +630,7 @@ public class IndexGenome {
 			if (!new File(indout+".1.ebwt").exists()) {
 				progress.init().setDescription("Creating genomic bowtie index "+indout);
 				ProcessBuilder pb = new ProcessBuilder(
-						"bowtie-build",
+						"bowtie-build","--threads",nthreads,
 						new FastaIndexFile(seqpath).open().getFastaFile().getPath(),
 						indout
 				);
@@ -643,7 +646,7 @@ public class IndexGenome {
 				if (!new File(indout+".1.ebwt").exists()) {
 						progress.init().setDescription("Creating genomic bowtie index "+indout);
 					ProcessBuilder pb = new ProcessBuilder(
-							"bowtie-build",
+							"bowtie-build","--threads",nthreads,
 							prefix+".transcripts.fasta",
 							indout
 					);
@@ -683,7 +686,7 @@ public class IndexGenome {
 				new File(index).mkdirs();
 				progress.init().setDescription("Creating STAR index "+index);
 				ProcessBuilder pb = new ProcessBuilder(
-						"STAR","--runThreadN",Math.max(1, Runtime.getRuntime().availableProcessors()/2)+"",
+						"STAR","--runThreadN",nthreads,
 						"--runMode","genomeGenerate","--genomeDir",
 						index,"--genomeFastaFiles",fasta,
 						"--genomeSAindexNbases",""+nbases
