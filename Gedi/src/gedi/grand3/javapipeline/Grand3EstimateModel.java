@@ -93,8 +93,8 @@ public class Grand3EstimateModel extends GediProgram {
 		ArrayList<ModelEstimationMethod> estim = getParameters(pind++);
 		ErrorEstimationMethod errMethod = getParameter(pind++);
 		LogDensityPrior errPrior = getParameter(pind++);
-		double manualPriorLow = getDoubleParameter(pind++);
-		double manualPriorHigh = getDoubleParameter(pind++);
+		ArrayList<Double> manualPriorLow = getParameters(pind++);
+		ArrayList<Double> manualPriorHigh = getParameters(pind++);
 		int maxIter = getIntParameter(pind++);
 		
 		String prefix = getParameter(pind++);
@@ -119,7 +119,25 @@ public class Grand3EstimateModel extends GediProgram {
 		double[][][][] pre_perr = new double[subreads.length][design.getTypes().length][design.getNumSamples()][];
 
 		boolean allno4sURegression = true;
-		double[] manual = {manualPriorLow,manualPriorHigh};
+		
+		double[][] manual = new double[subreads.length][2];
+		if (manualPriorLow.size()==1) 
+			for (int s=0; s<manual.length; s++)
+				manual[s][0] = manualPriorLow.get(0);
+		else if (manualPriorLow.size()==manual.length)
+			for (int s=0; s<manual.length; s++)
+				manual[s][0] = manualPriorLow.get(s);
+		else 
+			throw new RuntimeException("Manual prior low has to be a single number, or a list as long as there are subreads!");
+		if (manualPriorHigh.size()==1) 
+			for (int s=0; s<manual.length; s++)
+				manual[s][1] = manualPriorHigh.get(0);
+		else if (manualPriorHigh.size()==manual.length)
+			for (int s=0; s<manual.length; s++)
+				manual[s][1] = manualPriorHigh.get(s);
+		else 
+			throw new RuntimeException("Manual prior high has to be a single number, or a list as long as there are subreads!");	
+		
 		PerrEstimator est = new PerrEstimator(mmFile, design, subreads, manual);
 		
 		for (int t=0; t<design.getTypes().length; t++) {
@@ -150,8 +168,9 @@ public class Grand3EstimateModel extends GediProgram {
 				allno4sURegression = false;
 			}
 			else if (hereErr.equals(ErrorEstimationMethod.Manual)) {
-				context.getLog().info(String.format("Set manual prior p.err for %s: [%.2g:%.2g]",
-						design.getTypes()[t].toString(),manualPriorLow,manualPriorHigh));
+				for (int s=0; s<subreads.length; s++)
+					context.getLog().info(String.format("Set manual prior p.err for %s, subread %d: [%.2g:%.2g]",
+							design.getTypes()[t].toString(),s,manual[s][0],manual[s][1]));
 				allno4sURegression = false;
 			}
 			else
@@ -369,7 +388,7 @@ public class Grand3EstimateModel extends GediProgram {
 		String[] subreads = Grand3Utils.readSemantic(subreadFile);
 		
 		
-		PerrEstimator est = new PerrEstimator(mmFile, design, subreads, new double[0]);
+		PerrEstimator est = new PerrEstimator(mmFile, design, subreads, new double[0][0]);
 		for (int t=0; t<design.getTypes().length; t++) {
 			for (int s=0; s<subreads.length; s++) 
 				for (int i=0; i<design.getNumSamples(); i++)

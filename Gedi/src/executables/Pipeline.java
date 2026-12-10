@@ -355,9 +355,17 @@ public class Pipeline {
 		}
 		
 		private void finish() throws IOException {
+			// The main script exports the path variables ($wd, $tmp, index folders,...). The other scripts use them, but may
+			// run in a fresh environment (as a cluster job), so each of them gets the same exports.
+			PipelineOutputOptions main = outputs.get(out);
+			StringBuilder exports = new StringBuilder();
+			if (main!=null)
+				for (String line : EI.split(main.writer.toString(), '\n').loop())
+					if (line.startsWith("export "))
+						exports.append(line).append("\n");
 			for (PipelineOutputOptions lw : outputs.values()) {
 				log.info("Wrote file "+lw.file);
-				lw.finish(pathMapping);
+				lw.finish(pathMapping,lw==main?"":exports.toString());
 			}
 		}
 		
@@ -385,11 +393,12 @@ public class Pipeline {
 		}
 		
 		
-		private void finish(Map<String,String> pathmapping) throws IOException {
+		private void finish(Map<String,String> pathmapping, String exports) throws IOException {
 			writer.close();
 			file.getAbsoluteFile().getParentFile().mkdirs();
 			
 			String text = writer.toString();
+			boolean addExports = executable && exports.length()>0 && text.startsWith("#!");
 			StringBuilder sb = new StringBuilder();
 			for (String line : EI.split(text, '\n').loop()) {
 				if (!line.startsWith("export "))
@@ -397,6 +406,10 @@ public class Pipeline {
 						line=line.replace(k, pathmapping.get(k));
 					}
 				sb.append(line).append("\n");
+				if (addExports) { // right after the #! line
+					sb.append("\n").append(exports);
+					addExports = false;
+				}
 			}
 			
 			FileUtils.writeAllText(sb.toString(), file);

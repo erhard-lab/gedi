@@ -25,9 +25,9 @@ public class PerrEstimator extends MismatchMatrix {
 	private static final StandardDeviation sd = new StandardDeviation();
 
 	private boolean excludeAntisense = true;
-	private double[] manual;
+	private double[][] manual;
 	
-	public PerrEstimator(File mmFile, ExperimentalDesign design, String[] subreads, double[] manual) throws IOException {
+	public PerrEstimator(File mmFile, ExperimentalDesign design, String[] subreads, double[][] manual) throws IOException {
 		super(mmFile,design,subreads);
 		this.manual = manual;
 	}
@@ -81,7 +81,7 @@ public class PerrEstimator extends MismatchMatrix {
 		}
 		
 		if (errMethod.equals(ErrorEstimationMethod.Manual)) {
-			return manual;
+			return manual[subread];
 		}
 		
 		throw new RuntimeException("Could not estimate p_err, unknown method!");
