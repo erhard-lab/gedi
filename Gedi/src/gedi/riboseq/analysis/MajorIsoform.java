@@ -176,6 +176,16 @@ public class MajorIsoform implements BinarySerializable {
 	}
 
 	
+	/**
+	 * Codon activities (per condition) of the codon starting at the given transcript position, in any frame.
+	 * @param pos induced on transcript!
+	 * @return null if there is no activity or pos is outside of the transcript
+	 */
+	public NumericArray getActivity(int pos) {
+		if (pos<0 || pos>=psites.length) return null;
+		return getPosition(pos);
+	}
+
 	public PositionIterator<NumericArray> iterateAminoAcids(int orf) {
 		return new PositionIterator<NumericArray>() {
 			int orfPos = 0;

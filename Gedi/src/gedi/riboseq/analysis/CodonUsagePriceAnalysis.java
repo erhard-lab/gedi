@@ -30,10 +30,10 @@ public class CodonUsagePriceAnalysis extends MetaGenePriceAnalysis<MutablePair<S
 	public static final String name = "codonusage";
 	public static final Function<PriceParameterSet,GediParameter[]> params = set->new GediParameter[] {
 		set.genomic,
-		new GediParameter<Integer>(set, name+"-upstream", "Length before each codon to consider", false, new IntParameterType(),15),
-		new GediParameter<Integer>(set, name+"-downstream", "Length before each codon to consider", false, new IntParameterType(),15),
-		new GediParameter<Integer>(set, name+"-excludeStart", "Length after start codon to exclude", false, new IntParameterType(),90),
-		new GediParameter<Integer>(set, name+"-excludeStop", "Length after start codon to exclude", false, new IntParameterType(),90)
+		new GediParameter<Integer>(set, name+"-upstream", "Number of codons upstream of the ribosome to consider", false, new IntParameterType(),10),
+		new GediParameter<Integer>(set, name+"-downstream", "Number of codons downstream of the ribosome to consider", false, new IntParameterType(),10),
+		new GediParameter<Integer>(set, name+"-excludeStart", "Number of codons after the start codon to exclude", false, new IntParameterType(),15),
+		new GediParameter<Integer>(set, name+"-excludeStop", "Number of codons before the stop codon to exclude", false, new IntParameterType(),15)
 	};
 	
 	private Genomic genomic;
