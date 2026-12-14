@@ -26,10 +26,9 @@ varin("citparam","e.g. -novar -nosec",false);
 varin("samattributes","e.g. nM MD NH",false)
 varin("phredfilter","filter by phred, either true or the min score",false)
 varin("starindex","folder of a combined STAR index",false);
-varin("starparam","additional parameter for STAR",false);
+varin("starparam","additional parameter for STAR (same as mappingparam.genomic)",false);
 varin("bcid","ids in fastq contain barcodes",false);
 varin("cutadaptparam","additional parameter for cutadapt",false);
-varin("bowtie2param","additional parameter for bowtie2 when removing rRNA/contaminant reads (it runs with --local), e.g. --score-min C,32 -L 16 for short reads",false);
 varin("adapter1","Forward adapter sequence",false);
 varin("adapter2","Backward adapter sequence",false);
 varin("spike","Spike prefix of chromosomes: Will remove these chromosomes from cit file, but count their stats",false);
@@ -53,7 +52,6 @@ var umiregex;
 var keepnoumi;
 var starparam = starparam?starparam:"";
 var cutadaptparam = cutadaptparam?cutadaptparam:"";
-var bowtie2param = bowtie2param?bowtie2param:"";
 var nosec;
 var introns;
 var keepUnmapped;
@@ -273,12 +271,12 @@ mv <? name ?>_<? print(new Integer(3-discardmate)) ?>.fastq <? name ?>.fastq
 # <? index ?> removal
 <?
 if (fastqname.contains(" ")) { ?>
-bowtie2 -p <? nthreads ?> --un-conc un --local <? bowtie2param ?> -x <? print(discardGenomes.get(index)) ?> -1 <? name ?>_1.fastq -2 <? name ?>_2.fastq > /dev/null  
+bowtie2 -p <? nthreads ?> --un-conc un --local <? print(discardParams.get(index)) ?> -x <? print(discardGenomes.get(index)) ?> -1 <? name ?>_1.fastq -2 <? name ?>_2.fastq > /dev/null  
 	mv un.1 <? name ?>_1.fastq
 	mv un.2 <? name ?>_2.fastq
 <?
 } else { ?>
-bowtie2 -p <? nthreads ?> --un un --local <? bowtie2param ?> -x <? print(discardGenomes.get(index)) ?> -U <? name ?>.fastq > /dev/null  
+bowtie2 -p <? nthreads ?> --un un --local <? print(discardParams.get(index)) ?> -x <? print(discardGenomes.get(index)) ?> -U <? name ?>.fastq > /dev/null  
 	mv un <? name ?>.fastq
 <? } ?>
 

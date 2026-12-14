@@ -1,8 +1,13 @@
 package executables;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.ProcessBuilder.Redirect;
+import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,6 +17,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 import gedi.app.Gedi;
 import gedi.app.extension.ExtensionContext;
@@ -96,6 +103,7 @@ public class IndexGenome {
 		
 		FastaFile seq = null;
 		String annotPath = null;
+		boolean gzipGtf = false; // gtf downloaded from ensembl: kept gzipped
 		String name = null;
 		String output = null;
 		String folder = null;
@@ -475,6 +483,15 @@ public class IndexGenome {
 					}
 					String uensemblVer = ensemblVer;
 					try {
+						gzipGtf = true;
+						if (!new File(annotPath).exists() && new File(annotPath+".gz").exists()) {
+							// left gzipped by an earlier run; the index builders need it plain
+							progress.init().setDescription("Unpacking "+annotPath+".gz");
+							try (InputStream in = new GZIPInputStream(new FileInputStream(annotPath+".gz"),1<<16)) {
+								Files.copy(in, Paths.get(annotPath));
+							}
+							progress.finish();
+						}
 						if (!new File(annotPath).exists()) {
 							progress.init().setDescription("Downloading gtf from ensembl: "+ensemblOrg+" "+ensemblVer);
 							String path = "ftp://ftp.ensembl.org/pub/release-"+ensemblVer+"/gtf/"+ensemblOrg+"/";
@@ -732,6 +749,22 @@ public class IndexGenome {
 			out.write("\t<Info name=\"kallisto-transcriptomic\" info=\""+new File(indout).getAbsolutePath()+"\" />\n");
 		}
 		
+		
+		// where the sequence and annotation files are (for tools that need the files themselves, e.g. PRICE2)
+		out.write("\t<Info name=\"fasta\" info=\""+new File(new FastaIndexFile(seqpath).open().getFastaFile().getPath()).getAbsolutePath()+"\" />\n");
+		if (annotPath!=null) {
+			String gtfPath = new File(annotPath).getAbsolutePath();
+			if (gzipGtf) {
+				progress.init().setDescription("Compressing "+gtfPath);
+				try (OutputStream gz = new GZIPOutputStream(new FileOutputStream(gtfPath+".gz"),1<<16)) {
+					Files.copy(Paths.get(gtfPath), gz);
+				}
+				new File(gtfPath).delete();
+				gtfPath = gtfPath+".gz";
+				progress.finish();
+			}
+			out.write("\t<Info name=\"gtf\" info=\""+gtfPath+"\" />\n");
+		}
 		
 		out.write("</Genomic>\n");
 		out.close();

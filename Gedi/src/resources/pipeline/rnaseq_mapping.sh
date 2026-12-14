@@ -5,7 +5,8 @@ varin("tmp","Temp directory",true);
 varin("tokens","Array of pipeline tokens (to resolve dependencies of programs)",true);
 varin("name","Name for output files",true);
 varin("datasets","Dataset definitions",true);
-varin("references","Definitions of reference sequences",true);
+varin("references","Reference name -> mode: genomic or spike (mapped with STAR), abundant (own abundant RNAs, e.g. rRNA, tRNA) or foreign (e.g. Mycoplasma); the latter two are removed with bowtie2 before mapping. Old names: both, rRNA, contaminant",true);
+varin("mappingparam","Additional mapper parameters as an object; keys are modes (genomic: for STAR; abundant, foreign: for bowtie2, which runs with --local) or names of removed references (overrides the mode), e.g. {\"abundant\": \"--score-min C,32 -L 16\"} for short reads",false);
 varin("test","Test with the first 10k sequences",false);
 varin("maxpar","Maximum number of parallel threads",false);
 varin("root","root folder for all fastqs (fastq or fastq-regex)",false);
@@ -16,7 +17,12 @@ varout("reads","File name containing read mappings");
 
 ?>
 <?JS
-var getPrio=function(r) ParseUtils.parseEnumNameByPrefix(references[r], true, ReferenceType.class).prio;
+var refType=function(r) {
+	var t = ParseUtils.parseEnumNameByPrefix(""+references[r], true, ReferenceType.class);
+	if (t==null) throw new RuntimeException("Unknown mode "+references[r]+" for reference "+r+"; use genomic, spike, abundant or foreign!");
+	return t;
+}
+var getPrio=function(r) refType(r).prio;
 var garray = EI.wrap(DynamicObject.from(references).getProperties()).filter(function(i) getPrio(i)>1).toArray();
 var genomes = EI.wrap(garray).concat(" ");
 
@@ -32,12 +38,41 @@ if (!starindex && garray.length==1) {
 if (!starindex) throw new RuntimeException("Specify a starindex! You can create one by gedi -e GenomicUtils -p -m star -g "+EI.wrap(garray).concat(" "));
 
 
-// extract vars for genome indices
+// mappingparam: keys are modes or names of removed references
+var mappingparam;
+var starparam;
+var bowtie2param;
+if (bowtie2param) throw new RuntimeException("bowtie2param was replaced by mappingparam, e.g. \"mappingparam\": {\"abundant\": \""+bowtie2param+"\"}");
+var modeParam = {};
+var refParam = {};
+if (mappingparam) for (var k in mappingparam) {
+	if (references.hasOwnProperty(k)) {
+		if (refType(k).isMapped()) throw new RuntimeException("mappingparam: "+k+" is mapped by STAR together with all other mapped references; use the key genomic!");
+		refParam[k] = ""+mappingparam[k];
+	} else {
+		var t = ParseUtils.parseEnumNameByPrefix(k, true, ReferenceType.class);
+		if (t==null) throw new RuntimeException("mappingparam: "+k+" is neither a mode (genomic, abundant, foreign) nor a reference!");
+		t = t.canonical();
+		if (t==ReferenceType.spike) throw new RuntimeException("mappingparam: spike references are mapped by STAR together with the genomic ones; use the key genomic!");
+		if (modeParam.hasOwnProperty(t.name())) throw new RuntimeException("mappingparam: more than one key for mode "+t.name()+"!");
+		modeParam[t.name()] = ""+mappingparam[k];
+	}
+}
+if (modeParam.hasOwnProperty("Genomic")) {
+	if (starparam) throw new RuntimeException("Give the STAR parameters either as starparam or as mappingparam.genomic, not both!");
+	starparam = modeParam["Genomic"];
+}
+
+// extract vars for genome indices: first the abundant, then the foreign references (each in the given order)
 var discardGenomes = new LinkedHashMap();
-for each (var index in EI.wrap(DynamicObject.from(references).getProperties()).filter(function(i) getPrio(i)==1).loop()) {
-	var varname = "INDEX_"+index.replaceAll("[^A-z]","_");
-	discardGenomes.put(index,"$"+varname);
-	println("export "+varname+"=\""+ReadMapper.bowtie2.getIndex(Genomic.get(index),null)+"\"");
+var discardParams = new LinkedHashMap();
+for each (var dmode in [ReferenceType.abundant,ReferenceType.foreign]) {
+	for each (var index in EI.wrap(DynamicObject.from(references).getProperties()).filter(function(i) refType(i).canonical()==dmode).loop()) {
+		var varname = "INDEX_"+index.replaceAll("[^A-z]","_");
+		discardGenomes.put(index,"$"+varname);
+		discardParams.put(index,refParam.hasOwnProperty(index)?refParam[index]:(modeParam.hasOwnProperty(dmode.name())?modeParam[dmode.name()]:""));
+		println("export "+varname+"=\""+ReadMapper.bowtie2.getIndex(Genomic.get(index),null)+"\"");
+	}
 }
 
 

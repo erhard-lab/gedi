@@ -17,8 +17,10 @@ var genomes = "";
 if (typeof references === 'string' || references instanceof String)
 	genomes= references;
 else {
+	// only the mapped references (not the abundant/foreign ones, whose reads were removed)
 	for (var r in references) {
-		if (references[r]!="rRNA")
+		var t = (typeof references[r] === 'string' || references[r] instanceof String)?ParseUtils.parseEnumNameByPrefix(""+references[r], true, ReferenceType.class):null;
+		if (t==null || t.isMapped())
 			genomes = genomes+" "+r;
 	}
 }

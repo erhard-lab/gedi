@@ -95,7 +95,7 @@ public class ReadMappingReferenceInfo {
 				for (String t : val.getProperties()) {
 					ReferenceType type = ParseUtils.parseEnumNameByPrefix(t, true, ReferenceType.class);
 					int pr = val.getEntry(t).asInt();
-					ReadMapper cmapper = type==ReferenceType.rRNA?ReadMapper.bowtie:mapper;
+					ReadMapper cmapper = type.canonical()==ReferenceType.abundant?ReadMapper.bowtie:mapper;
 					ReadMappingReferenceInfo ri = new ReadMappingReferenceInfo(type,genomic,pr,cmapper);
 					if (ri.index!=null)
 						infos.add(ri);
